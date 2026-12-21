@@ -6,6 +6,12 @@ import { useStorage } from '@/composables/useStorage'
 import { detectBrowserLanguage, type SupportedLocale } from '@/i18n'
 import { useCurrency, type CurrencyCode } from '@/composables/useCurrency'
 
+// Fresh copies of the defaults. A shallow copy of the array shares the level
+// and chip objects, so editing them in place changed the defaults too and a
+// reset then restored the edited values (PKR-19).
+const freshStructure = (): BlindLevel[] => defaultStructure.map(level => ({ ...level }))
+const freshChips = (): ChipDenomination[] => defaultChips.map(chip => ({ ...chip }))
+
 export const useTournamentStore = defineStore('tournament', () => {
   const storage = useStorage()
 
@@ -17,7 +23,7 @@ export const useTournamentStore = defineStore('tournament', () => {
   const savedChips = storage.loadChips()
 
   // State
-  const structure = ref<BlindLevel[]>(savedStructure || [...defaultStructure])
+  const structure = ref<BlindLevel[]>(savedStructure || freshStructure())
   const currentLevelIndex = ref(savedState?.currentLevelIndex ?? 0)
   const remainingSeconds = ref(savedState?.remainingSeconds ?? 0)
   const isRunning = ref(false) // Always start paused
@@ -38,7 +44,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     ...c,
     count: typeof c.count === 'number' ? c.count : 50,
   }))
-  const chips = ref<ChipDenomination[]>(migratedChips || [...defaultChips])
+  const chips = ref<ChipDenomination[]>(migratedChips || freshChips())
   // Track finish order - players who busted (last element = last to bust = 2nd place)
   const finishOrder = ref<{ id: string; name: string; position: number }[]>(savedState?.finishOrder ?? [])
   // Fallback timestamp - when the level should end (used for recovery if timer fails)
@@ -348,11 +354,11 @@ export const useTournamentStore = defineStore('tournament', () => {
   }
 
   function resetChips() {
-    chips.value = [...defaultChips]
+    chips.value = freshChips()
   }
 
   function resetStructure() {
-    structure.value = JSON.parse(JSON.stringify(defaultStructure))
+    structure.value = freshStructure()
     currentLevelIndex.value = 0
     isRunning.value = false
     initializeLevel()
@@ -366,7 +372,8 @@ export const useTournamentStore = defineStore('tournament', () => {
   }
 
   function resetAll() {
-    structure.value = [...defaultStructure]
+    structure.value = freshStructure()
+    chips.value = freshChips()
     players.value = []
     finishOrder.value = []
     currentLevelIndex.value = 0
