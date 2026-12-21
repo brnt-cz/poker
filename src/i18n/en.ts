@@ -40,6 +40,25 @@ export default {
     title: 'Payouts',
     minPlayers: 'Min. 2 players to calculate'
   },
+  deal: {
+    button: 'Deal',
+    title: 'Deal',
+    intro: '{amount} is split among {count} players. Enter their current chip counts.',
+    stack: 'Chips',
+    chipsInPlay: '{chips} chips in play',
+    under: '{chips} fewer entered',
+    over: '{chips} more entered',
+    mismatchHint: 'Fine if chips were changed up meanwhile – the deal goes by the share of the entered stacks.',
+    icm: 'ICM',
+    chip: 'Chip chop',
+    icmHint: "By each player's chance to finish in each paid place, estimated from the chip counts. Fairer to short stacks.",
+    chipHint: 'Everyone gets the lowest prize still in play and the rest is split by the share of the chips. Favours the chip leader.',
+    pickColumn: 'Tap a column to pick its method.',
+    confirmWith: 'Close the deal ({method})',
+    label: 'Deal ({method})',
+    cancel: 'Cancel deal',
+    cancelConfirm: 'The tournament goes on and the payouts follow the places again.'
+  },
   settings: {
     title: 'Settings',
     tournament: 'Tournament',

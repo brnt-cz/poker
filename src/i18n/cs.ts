@@ -40,6 +40,25 @@ export default {
     title: 'Výplaty',
     minPlayers: 'Min. 2 hráči pro výpočet'
   },
+  deal: {
+    button: 'Deal',
+    title: 'Deal',
+    intro: 'Mezi {count} hráče se dělí {amount}. Zadej jejich aktuální počet žetonů.',
+    stack: 'Žetony',
+    chipsInPlay: 'Ve hře je {chips} žetonů',
+    under: 'Zadáno o {chips} méně',
+    over: 'Zadáno o {chips} víc',
+    mismatchHint: 'Nevadí, pokud se mezitím měnily žetony – deal se počítá z poměru zadaných stacků.',
+    icm: 'ICM',
+    chip: 'Chip chop',
+    icmHint: 'Podle šance každého hráče skončit na jednotlivých placených místech, odhadnuté z počtu žetonů. Férovější k hráčům s menším stackem.',
+    chipHint: 'Každý dostane výhru za nejnižší zbývající placené místo, zbytek se rozdělí podle poměru žetonů. Zvýhodňuje chip leadera.',
+    pickColumn: 'Metodu vybereš klepnutím na její sloupec.',
+    confirmWith: 'Uzavřít deal ({method})',
+    label: 'Deal ({method})',
+    cancel: 'Zrušit deal',
+    cancelConfirm: 'Turnaj bude pokračovat a výplaty se vrátí podle umístění.'
+  },
   settings: {
     title: 'Nastavení',
     tournament: 'Turnaj',

@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { BlindLevel, Player, ChipDenomination } from '@/types/poker'
+import type { BlindLevel, Player, ChipDenomination, Deal, DealDraft } from '@/types/poker'
 import { defaultStructure, defaultChips } from '@/types/poker'
 import { useStorage } from '@/composables/useStorage'
 import { detectBrowserLanguage, type SupportedLocale } from '@/i18n'
 import { useCurrency, type CurrencyCode } from '@/composables/useCurrency'
+import { prizePlaces } from '@/utils/payouts'
 
 // Fresh copies of the defaults. A shallow copy of the array shares the level
 // and chip objects, so editing them in place changed the defaults too and a
@@ -49,6 +50,13 @@ export const useTournamentStore = defineStore('tournament', () => {
   const finishOrder = ref<{ id: string; name: string; position: number }[]>(savedState?.finishOrder ?? [])
   // Fallback timestamp - when the level should end (used for recovery if timer fails)
   const levelEndTimestamp = ref<number | null>(savedState?.levelEndTimestamp ?? null)
+  // The tournament ended with a deal; cleared by cancelling it or a full reset
+  const deal = ref<Deal | null>(savedState?.deal ?? null)
+  // Chip counts typed into the deal dialog survive closing it and a reload
+  const dealDraft = ref<DealDraft>({ stacks: savedState?.dealDraft?.stacks ?? {} })
+  // The method last chosen for a deal; outlives the tournament
+  const dealMethod = ref<Deal['method']>(storage.loadDealMethod() ?? 'icm')
+  watch(dealMethod, (method) => storage.saveDealMethod(method))
   // Language and currency
   const language = ref<SupportedLocale>(savedSettings?.language ?? detectBrowserLanguage())
   const currency = ref<CurrencyCode>(savedSettings?.currency ?? 'CZK')
@@ -127,6 +135,14 @@ export const useTournamentStore = defineStore('tournament', () => {
     return players.value.reduce((sum, p) => sum + (p.buyinCount * buyinAmount.value), 0)
   })
 
+  /** Paid places with their amounts, by the number of players. */
+  const payouts = computed(() => prizePlaces(prizePool.value, totalPlayers.value))
+
+  /** All chips at the table: a starting stack for every buy-in. */
+  const chipsInPlay = computed(() =>
+    players.value.reduce((sum, p) => sum + p.buyinCount, 0) * startingStack.value
+  )
+
   const totalLevels = computed(() => structure.value.length)
 
   const formattedTime = computed(() => {
@@ -183,13 +199,15 @@ export const useTournamentStore = defineStore('tournament', () => {
       currency: currency.value,
     })
   })
-  watch([currentLevelIndex, remainingSeconds, isRunning, finishOrder, levelEndTimestamp], () => {
+  watch([currentLevelIndex, remainingSeconds, isRunning, finishOrder, levelEndTimestamp, deal, dealDraft], () => {
     storage.saveState({
       currentLevelIndex: currentLevelIndex.value,
       remainingSeconds: remainingSeconds.value,
       isRunning: isRunning.value,
       finishOrder: finishOrder.value,
       levelEndTimestamp: levelEndTimestamp.value,
+      deal: deal.value,
+      dealDraft: dealDraft.value,
     })
   }, { deep: true })
 
@@ -285,6 +303,16 @@ export const useTournamentStore = defineStore('tournament', () => {
     if (finished) finished.name = trimmed
   }
 
+  /** Ends the tournament with a deal: the clock stops and the payouts follow the deal. */
+  function makeDeal(newDeal: Deal) {
+    if (isRunning.value) pause()
+    deal.value = newDeal
+  }
+
+  function cancelDeal() {
+    deal.value = null
+  }
+
   function addPlayer(name: string) {
     const player: Player = {
       id: crypto.randomUUID(),
@@ -321,6 +349,7 @@ export const useTournamentStore = defineStore('tournament', () => {
   }
 
   function bustPlayer(id: string) {
+    if (deal.value) return
     const player = players.value.find(p => p.id === id)
     if (player) {
       player.isBusted = true
@@ -336,6 +365,7 @@ export const useTournamentStore = defineStore('tournament', () => {
   }
 
   function rebuyPlayer(id: string) {
+    if (deal.value) return
     const player = players.value.find(p => p.id === id)
     if (player) {
       player.isBusted = false
@@ -411,6 +441,8 @@ export const useTournamentStore = defineStore('tournament', () => {
     chips.value = freshChips()
     players.value = []
     finishOrder.value = []
+    deal.value = null
+    dealDraft.value = { stacks: {} }
     currentLevelIndex.value = 0
     isRunning.value = false
     levelEndTimestamp.value = null
@@ -471,6 +503,9 @@ export const useTournamentStore = defineStore('tournament', () => {
     breakDuration,
     chips,
     finishOrder,
+    deal,
+    dealDraft,
+    dealMethod,
     language,
     currency,
     // Getters
@@ -482,6 +517,8 @@ export const useTournamentStore = defineStore('tournament', () => {
     totalChips,
     averageStack,
     prizePool,
+    payouts,
+    chipsInPlay,
     totalLevels,
     formattedTime,
     elapsedSeconds,
@@ -496,6 +533,8 @@ export const useTournamentStore = defineStore('tournament', () => {
     goToLevel,
     setPlayers,
     renamePlayer,
+    makeDeal,
+    cancelDeal,
     addPlayer,
     removePlayer,
     bustPlayer,

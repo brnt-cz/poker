@@ -16,6 +16,24 @@ export interface Player {
   buyinCount: number
 }
 
+export interface DealPayout {
+  id: string
+  name: string
+  stack: number
+  amount: number
+}
+
+/** Chip counts typed into the deal dialog, kept while it is closed (PKR-23). */
+export interface DealDraft {
+  stacks: Record<string, number | ''>
+}
+
+/** A deal the remaining players closed the tournament with (PKR-23). */
+export interface Deal {
+  method: 'icm' | 'chip'
+  payouts: DealPayout[]
+}
+
 export interface ChipDenomination {
   id: string
   value: number

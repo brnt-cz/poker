@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useTournamentStore } from '@/stores/tournament'
 import { useCurrency } from '@/composables/useCurrency'
 import ConfirmDialog from './ConfirmDialog.vue'
+import DealDialog from './DealDialog.vue'
 import draggable from 'vuedraggable'
 import type { Player } from '@/types/poker'
 
@@ -12,6 +13,7 @@ const { t } = useI18n()
 const { format } = useCurrency()
 const newPlayerName = ref('')
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog> | null>(null)
+const dealDialog = ref<InstanceType<typeof DealDialog> | null>(null)
 
 // Seating order at the table, changed by dragging (PKR-21)
 const playerList = computed({
@@ -76,7 +78,7 @@ const canRebuy = computed(() => {
 })
 
 function canPlayerRebuy(player: { buyinCount: number }): boolean {
-  return canRebuy.value && (player.buyinCount - 1) < store.maxRebuys
+  return !store.deal && canRebuy.value && (player.buyinCount - 1) < store.maxRebuys
 }
 
 // Last player standing wins; the finish order only lists those who busted (PKR-22)
@@ -86,39 +88,40 @@ const winnerName = computed(() => {
 })
 
 // Prize distribution based on number of players
-const prizeDistribution = computed(() => {
-  const playerCount = store.totalPlayers
-  const pool = store.prizePool
-
-  if (playerCount < 2 || pool === 0) return []
-
-  // Define payout percentages based on player count
-  let percentages: number[] = []
-
-  if (playerCount === 2) {
-    percentages = [100]
-  } else if (playerCount <= 4) {
-    percentages = [65, 35]
-  } else if (playerCount <= 6) {
-    percentages = [50, 30, 20]
-  } else if (playerCount <= 10) {
-    percentages = [50, 25, 15, 10]
-  } else {
-    percentages = [45, 25, 15, 10, 5]
-  }
-
-  return percentages.map((pct, index) => {
-    const place = index + 1
+const prizeDistribution = computed(() =>
+  store.payouts.map(({ place, percentage, amount }) => {
     // Find player who finished in this position
     const finisher = store.finishOrder.find(f => f.position === place)
     return {
       place,
-      percentage: pct,
-      amount: Math.round(pool * pct / 100),
+      percentage,
+      amount,
       playerName: (place === 1 ? winnerName.value : null) ?? finisher?.name ?? null
     }
   })
-})
+)
+
+// A deal replaces the places still played for; the ones already decided stay (PKR-23)
+const dealPayouts = computed(() =>
+  store.deal ? [...store.deal.payouts].sort((a, b) => b.amount - a.amount) : []
+)
+const decidedPlaces = computed(() =>
+  prizeDistribution.value.filter(prize => prize.place > dealPayouts.value.length)
+)
+const canDeal = computed(() => !store.deal && store.activePlayers >= 2 && prizeDistribution.value.length > 0)
+
+async function cancelDeal() {
+  const confirmed = await confirmDialog.value?.open({
+    title: t('deal.cancel'),
+    message: t('deal.cancelConfirm'),
+    confirmText: t('deal.cancel'),
+    cancelText: t('common.cancel'),
+    danger: true,
+  })
+  if (confirmed) {
+    store.cancelDeal()
+  }
+}
 </script>
 
 <template>
@@ -206,7 +209,7 @@ const prizeDistribution = computed(() => {
               <div class="flex items-center gap-2">
                 <!-- Bust/Rebuy -->
                 <button
-                  v-if="!player.isBusted"
+                  v-if="!player.isBusted && !store.deal"
                   @click="store.bustPlayer(player.id)"
                   class="px-2 py-1 text-xs bg-red-700 hover:bg-red-600 rounded transition-colors"
                   :title="$t('players.bust')"
@@ -249,11 +252,45 @@ const prizeDistribution = computed(() => {
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span>{{ $t('payouts.title') }} ({{ format(store.prizePool, store.currency) }})</span>
+          <span class="flex-1">{{ $t('payouts.title') }} ({{ format(store.prizePool, store.currency) }})</span>
+          <button
+            v-if="canDeal"
+            type="button"
+            class="px-2 py-1 text-xs bg-green-700 hover:bg-green-600 text-white rounded transition-colors"
+            @click="dealDialog?.open()"
+          >
+            {{ $t('deal.button') }}
+          </button>
+          <button
+            v-else-if="store.deal"
+            type="button"
+            class="px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 rounded transition-colors"
+            @click="cancelDeal"
+          >
+            {{ $t('deal.cancel') }}
+          </button>
         </div>
         <div v-if="prizeDistribution.length > 0" class="overflow-y-auto px-3 pb-3 space-y-1.5">
+          <!-- Deal -->
+          <template v-if="store.deal">
+            <div class="text-xs uppercase tracking-wider text-green-400">
+              {{ $t('deal.label', { method: $t(`deal.${store.deal.method}`) }) }}
+            </div>
+            <div
+              v-for="payout in dealPayouts"
+              :key="payout.id"
+              class="flex items-center justify-between text-sm bg-gray-700/50 -mx-2 px-2 py-1 rounded"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 bg-green-700 text-white">D</span>
+                <span class="text-white font-medium truncate">{{ payout.name }}</span>
+                <span class="text-gray-500 text-xs shrink-0">{{ formatNumber(payout.stack) }}</span>
+              </div>
+              <span class="text-white font-medium">{{ format(payout.amount, store.currency) }}</span>
+            </div>
+          </template>
           <div
-            v-for="prize in prizeDistribution"
+            v-for="prize in decidedPlaces"
             :key="prize.place"
             class="flex items-center justify-between text-sm"
             :class="{ 'bg-gray-700/50 -mx-2 px-2 py-1 rounded': prize.playerName }"
@@ -283,5 +320,6 @@ const prizeDistribution = computed(() => {
     </div>
 
     <ConfirmDialog ref="confirmDialog" />
+    <DealDialog ref="dealDialog" />
   </div>
 </template>
