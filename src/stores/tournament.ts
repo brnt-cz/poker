@@ -150,6 +150,9 @@ export const useTournamentStore = defineStore('tournament', () => {
     return elapsed
   })
 
+  // Saved positions may predate the renumbering (PKR-22)
+  renumberFinishOrder()
+
   // Watch for changes and save to storage
   watch(structure, (newVal) => storage.saveStructure(newVal), { deep: true })
   watch(players, (newVal) => storage.savePlayers(newVal), { deep: true })
@@ -293,6 +296,17 @@ export const useTournamentStore = defineStore('tournament', () => {
     players.value.push(player)
   }
 
+  /**
+   * Places follow the order players busted in: the first one out finishes
+   * last. Stored positions went stale when a player rebought or was removed,
+   * so they are derived again after every change (PKR-22).
+   */
+  function renumberFinishOrder() {
+    finishOrder.value.forEach((finished, k) => {
+      finished.position = players.value.length - k
+    })
+  }
+
   function removePlayer(id: string) {
     const index = players.value.findIndex(p => p.id === id)
     if (index !== -1) {
@@ -302,22 +316,22 @@ export const useTournamentStore = defineStore('tournament', () => {
       if (finishIndex !== -1) {
         finishOrder.value.splice(finishIndex, 1)
       }
+      renumberFinishOrder()
     }
   }
 
   function bustPlayer(id: string) {
     const player = players.value.find(p => p.id === id)
     if (player) {
-      // Position = number of active players (after this bust)
-      const position = activePlayers.value
       player.isBusted = true
       player.stack = 0
       // Add to finish order
       finishOrder.value.push({
         id: player.id,
         name: player.name,
-        position
+        position: 0,
       })
+      renumberFinishOrder()
     }
   }
 
@@ -332,6 +346,7 @@ export const useTournamentStore = defineStore('tournament', () => {
       if (finishIndex !== -1) {
         finishOrder.value.splice(finishIndex, 1)
       }
+      renumberFinishOrder()
     }
   }
 
