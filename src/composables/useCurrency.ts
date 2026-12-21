@@ -5,7 +5,7 @@ interface CurrencyConfig {
   symbol: string
   position: 'prefix' | 'suffix'
   defaults: { buyin: number; bounty: number }
-  steps: { buyin: number; bounty: number }
+  steps: { buyin: number; bounty: number; deal: number }
 }
 
 const currencies: Record<CurrencyCode, CurrencyConfig> = {
@@ -14,21 +14,21 @@ const currencies: Record<CurrencyCode, CurrencyConfig> = {
     symbol: 'Kč',
     position: 'suffix',
     defaults: { buyin: 100, bounty: 50 },
-    steps: { buyin: 10, bounty: 5 }
+    steps: { buyin: 10, bounty: 5, deal: 10 }
   },
   EUR: {
     code: 'EUR',
     symbol: '€',
     position: 'prefix',
     defaults: { buyin: 5, bounty: 2 },
-    steps: { buyin: 5, bounty: 1 }
+    steps: { buyin: 5, bounty: 1, deal: 1 }
   },
   USD: {
     code: 'USD',
     symbol: '$',
     position: 'prefix',
     defaults: { buyin: 5, bounty: 2 },
-    steps: { buyin: 5, bounty: 1 }
+    steps: { buyin: 5, bounty: 1, deal: 1 }
   }
 }
 
@@ -84,6 +84,13 @@ export function useCurrency() {
   }
 
   /**
+   * Get the amount deal payouts are rounded to (PKR-23)
+   */
+  function getDealStep(code: CurrencyCode): number {
+    return currencies[code].steps.deal
+  }
+
+  /**
    * Get currency symbol
    */
   function getSymbol(code: CurrencyCode): string {
@@ -104,6 +111,7 @@ export function useCurrency() {
     getDefaultBounty,
     getBuyinStep,
     getBountyStep,
+    getDealStep,
     getSymbol,
     getAllCurrencies
   }

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { BlindLevel, Player, ChipDenomination, Deal } from '@/types/poker'
+import type { BlindLevel, Player, ChipDenomination, Deal, DealDraft } from '@/types/poker'
 import { defaultStructure, defaultChips } from '@/types/poker'
 import { useStorage } from '@/composables/useStorage'
 import { detectBrowserLanguage, type SupportedLocale } from '@/i18n'
@@ -46,6 +46,8 @@ export const useTournamentStore = defineStore('tournament', () => {
   const levelEndTimestamp = ref<number | null>(savedState?.levelEndTimestamp ?? null)
   // The tournament ended with a deal; cleared by cancelling it or a full reset
   const deal = ref<Deal | null>(savedState?.deal ?? null)
+  // Chip counts typed into the deal dialog survive closing it and a reload
+  const dealDraft = ref<DealDraft>(savedState?.dealDraft ?? { method: 'icm', stacks: {} })
   // Language and currency
   const language = ref<SupportedLocale>(savedSettings?.language ?? detectBrowserLanguage())
   const currency = ref<CurrencyCode>(savedSettings?.currency ?? 'CZK')
@@ -159,7 +161,7 @@ export const useTournamentStore = defineStore('tournament', () => {
       currency: currency.value,
     })
   })
-  watch([currentLevelIndex, remainingSeconds, isRunning, finishOrder, levelEndTimestamp, deal], () => {
+  watch([currentLevelIndex, remainingSeconds, isRunning, finishOrder, levelEndTimestamp, deal, dealDraft], () => {
     storage.saveState({
       currentLevelIndex: currentLevelIndex.value,
       remainingSeconds: remainingSeconds.value,
@@ -167,6 +169,7 @@ export const useTournamentStore = defineStore('tournament', () => {
       finishOrder: finishOrder.value,
       levelEndTimestamp: levelEndTimestamp.value,
       deal: deal.value,
+      dealDraft: dealDraft.value,
     })
   }, { deep: true })
 
@@ -407,6 +410,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     players.value = []
     finishOrder.value = []
     deal.value = null
+    dealDraft.value = { method: 'icm', stacks: {} }
     currentLevelIndex.value = 0
     isRunning.value = false
     levelEndTimestamp.value = null
@@ -461,6 +465,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     chips,
     finishOrder,
     deal,
+    dealDraft,
     language,
     currency,
     // Getters

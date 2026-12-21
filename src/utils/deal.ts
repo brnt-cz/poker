@@ -51,19 +51,34 @@ export function chipChopEquity(stacks: readonly number[], prizes: readonly numbe
 }
 
 /**
- * Whole amounts that add up to the prizes in play: each share is rounded and
- * whatever rounding leaves over goes to the chip leader.
+ * Amounts that add up to the prizes in play, in multiples of `step`
+ * (10 Kč, 1 €). Everyone is rounded down first and the steps that leaves over
+ * go to the largest remainders, so nobody is more than one step off their
+ * share. A remainder smaller than a step (the pool itself is not a multiple of
+ * it) goes to the chip leader.
  */
 export function calculateDeal(
   stacks: readonly number[],
   prizes: readonly number[],
   method: DealMethod,
+  step = 1,
 ): number[] {
   if (stacks.length === 0) return []
   const equity = method === 'icm' ? icmEquity(stacks, prizes) : chipChopEquity(stacks, prizes)
   const total = prizes.slice(0, stacks.length).reduce((sum, prize) => sum + prize, 0)
-  const amounts = equity.map(value => Math.round(value))
+
+  const amounts = equity.map(value => Math.floor(value / step + 1e-9) * step)
+  const byRemainder = equity
+    .map((value, i) => ({ i, remainder: value - amounts[i]! }))
+    .sort((a, b) => b.remainder - a.remainder)
+  let left = total - amounts.reduce((sum, amount) => sum + amount, 0)
+  for (const { i } of byRemainder) {
+    if (left < step) break
+    amounts[i]! += step
+    left -= step
+  }
+
   const leader = stacks.indexOf(Math.max(...stacks))
-  amounts[leader]! += total - amounts.reduce((sum, amount) => sum + amount, 0)
+  amounts[leader]! += left
   return amounts
 }

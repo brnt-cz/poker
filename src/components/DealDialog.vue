@@ -2,15 +2,16 @@
 import { ref, computed } from 'vue'
 import { useTournamentStore } from '@/stores/tournament'
 import { useCurrency } from '@/composables/useCurrency'
-import { calculateDeal, type DealMethod } from '@/utils/deal'
+import { calculateDeal } from '@/utils/deal'
 
 // Ends the tournament with a deal among the players still in (PKR-23)
 const store = useTournamentStore()
-const { format } = useCurrency()
+const { format, getDealStep } = useCurrency()
 
 const isOpen = ref(false)
-const method = ref<DealMethod>('icm')
-const stacks = ref<Record<string, number | ''>>({})
+// Lives in the store, so what was typed is still there after closing the
+// dialog, the settings or reloading the page
+const draft = computed(() => store.dealDraft)
 
 const remainingPlayers = computed(() => store.players.filter(p => !p.isBusted))
 
@@ -20,7 +21,7 @@ const prizesInPlay = computed(() =>
 )
 const amountInPlay = computed(() => prizesInPlay.value.reduce((sum, prize) => sum + prize, 0))
 
-const enteredStacks = computed(() => remainingPlayers.value.map(p => Number(stacks.value[p.id]) || 0))
+const enteredStacks = computed(() => remainingPlayers.value.map(p => Number(draft.value.stacks[p.id]) || 0))
 const enteredTotal = computed(() => enteredStacks.value.reduce((sum, stack) => sum + stack, 0))
 const difference = computed(() => store.chipsInPlay - enteredTotal.value)
 // Every player needs chips, and together they must hold every chip at the table
@@ -28,9 +29,11 @@ const isValid = computed(() => enteredStacks.value.every(stack => stack > 0) && 
 
 const amounts = computed(() => {
   if (!isValid.value) return null
+  // Kč are rounded to tens, € and $ to whole units
+  const step = getDealStep(store.currency)
   return {
-    icm: calculateDeal(enteredStacks.value, prizesInPlay.value, 'icm'),
-    chip: calculateDeal(enteredStacks.value, prizesInPlay.value, 'chip'),
+    icm: calculateDeal(enteredStacks.value, prizesInPlay.value, 'icm', step),
+    chip: calculateDeal(enteredStacks.value, prizesInPlay.value, 'chip', step),
   }
 })
 
@@ -38,9 +41,11 @@ function formatChips(num: number): string {
   return num.toLocaleString('cs-CZ')
 }
 
+// Keeps what was typed for the players still in; players who busted or left drop out
 function open() {
-  stacks.value = Object.fromEntries(remainingPlayers.value.map(p => [p.id, '']))
-  method.value = 'icm'
+  draft.value.stacks = Object.fromEntries(
+    remainingPlayers.value.map(p => [p.id, draft.value.stacks[p.id] ?? ''])
+  )
   isOpen.value = true
 }
 
@@ -50,9 +55,9 @@ function close() {
 
 function confirm() {
   if (!amounts.value) return
-  const chosen = amounts.value[method.value]
+  const chosen = amounts.value[draft.value.method]
   store.makeDeal({
-    method: method.value,
+    method: draft.value.method,
     payouts: remainingPlayers.value.map((player, k) => ({
       id: player.id,
       name: player.name,
@@ -90,8 +95,8 @@ defineExpose({ open })
               :key="option"
               type="button"
               class="py-2 rounded-lg text-sm font-medium transition-colors"
-              :class="method === option ? 'bg-green-700 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
-              @click="method = option"
+              :class="draft.method === option ? 'bg-green-700 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
+              @click="draft.method = option"
             >
               {{ $t(`deal.${option}`) }}
             </button>
@@ -102,8 +107,8 @@ defineExpose({ open })
             <div class="grid grid-cols-[1fr_7rem_4.5rem_4.5rem] gap-2 text-xs uppercase tracking-wider text-gray-500">
               <span></span>
               <span class="text-center">{{ $t('deal.stack') }}</span>
-              <span class="text-right" :class="{ 'text-green-400': method === 'icm' }">{{ $t('deal.icm') }}</span>
-              <span class="text-right" :class="{ 'text-green-400': method === 'chip' }">{{ $t('deal.chip') }}</span>
+              <span class="text-right" :class="{ 'text-green-400': draft.method === 'icm' }">{{ $t('deal.icm') }}</span>
+              <span class="text-right" :class="{ 'text-green-400': draft.method === 'chip' }">{{ $t('deal.chip') }}</span>
             </div>
             <div
               v-for="(player, k) in remainingPlayers"
@@ -112,16 +117,16 @@ defineExpose({ open })
             >
               <span class="truncate font-medium text-white">{{ player.name }}</span>
               <input
-                v-model.number="stacks[player.id]"
+                v-model.number="draft.stacks[player.id]"
                 type="number"
                 min="1"
                 inputmode="numeric"
                 class="w-full px-2 py-1.5 bg-gray-700 text-white text-center rounded border border-gray-600 focus:border-primary-500 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span class="text-right" :class="method === 'icm' ? 'text-white font-medium' : 'text-gray-500'">
+              <span class="text-right" :class="draft.method === 'icm' ? 'text-white font-medium' : 'text-gray-500'">
                 {{ amounts ? format(amounts.icm[k]!, store.currency) : '–' }}
               </span>
-              <span class="text-right" :class="method === 'chip' ? 'text-white font-medium' : 'text-gray-500'">
+              <span class="text-right" :class="draft.method === 'chip' ? 'text-white font-medium' : 'text-gray-500'">
                 {{ amounts ? format(amounts.chip[k]!, store.currency) : '–' }}
               </span>
             </div>

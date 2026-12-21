@@ -23,6 +23,12 @@ export interface DealPayout {
   amount: number
 }
 
+/** What was typed into the deal dialog, kept while it is closed (PKR-23). */
+export interface DealDraft {
+  method: Deal['method']
+  stacks: Record<string, number | ''>
+}
+
 /** A deal the remaining players closed the tournament with (PKR-23). */
 export interface Deal {
   method: 'icm' | 'chip'
