@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Tailwind 4 does not pick up tailwind.config.js by itself; without this the
+   primary and poker colors from it do not exist (PKR-24) */
+@config "../tailwind.config.js";
+
 /* Landscape variant for mobile */
 @custom-variant landscape (&:where([data-orientation="landscape"], @media (orientation: landscape)));
 
