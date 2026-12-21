@@ -267,6 +267,21 @@ export const useTournamentStore = defineStore('tournament', () => {
     }
   }
 
+  /** Seating order at the table: the player list is kept in that order (PKR-21). */
+  function setPlayers(newPlayers: Player[]) {
+    players.value = newPlayers
+  }
+
+  function renamePlayer(id: string, name: string) {
+    const trimmed = name.trim()
+    const player = players.value.find(p => p.id === id)
+    if (!player || !trimmed) return
+    player.name = trimmed
+    // The finish order keeps a copy of the name for the payouts
+    const finished = finishOrder.value.find(f => f.id === id)
+    if (finished) finished.name = trimmed
+  }
+
   function addPlayer(name: string) {
     const player: Player = {
       id: crypto.randomUUID(),
@@ -464,6 +479,8 @@ export const useTournamentStore = defineStore('tournament', () => {
     goToNextLevel,
     goToPreviousLevel,
     goToLevel,
+    setPlayers,
+    renamePlayer,
     addPlayer,
     removePlayer,
     bustPlayer,

@@ -19,6 +19,8 @@ Produkční verze aktuálně běží na https://brnt.cz/poker
 
 ### Správa hráčů
 - Přidání/odebrání hráčů
+- Pořadí u stolu - přetažení hráče za úchyt
+- Úprava jména kliknutím (Enter/klik mimo uloží, Escape zruší)
 - Sledování Bust/Rebuy
 - Rebuy povolen pouze v první hodině (nastavitelné)
 - Sledování pořadí vyřazení pro výplaty
