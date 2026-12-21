@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTournamentStore } from '@/stores/tournament'
 import ConfirmDialog from './ConfirmDialog.vue'
+import Tooltip from './Tooltip.vue'
 
 const store = useTournamentStore()
 const { t } = useI18n()
@@ -23,10 +24,12 @@ async function removeChip(id: string, label: string) {
   }
 }
 
+// Reset returns to the remembered set when there is one (PKR-25)
 async function resetChips() {
+  const hasPreset = store.chipPreset !== null
   const confirmed = await confirmDialog.value?.open({
-    title: t('chips.restoreTitle'),
-    message: t('chips.restoreConfirm'),
+    title: hasPreset ? t('chips.restorePreset') : t('chips.restoreTitle'),
+    message: hasPreset ? t('chips.restorePresetConfirm') : t('chips.restoreConfirm'),
     confirmText: t('common.restore'),
     cancelText: t('common.cancel'),
     danger: true,
@@ -108,10 +111,24 @@ const availableColors = computed(() =>
         >
           +
         </button>
+        <Tooltip :text="$t('chips.rememberTitle')" class="flex">
+          <button
+            type="button"
+            :disabled="store.chipsMatchPreset"
+            class="flex items-center gap-1 px-2 py-1 text-sm rounded transition-colors"
+            :class="store.chipsMatchPreset ? 'bg-gray-700 text-gray-400 cursor-default' : 'bg-green-700 hover:bg-green-600'"
+            @click="store.saveChipPreset"
+          >
+            <svg v-if="store.chipsMatchPreset" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            {{ store.chipsMatchPreset ? $t('chips.remembered') : $t('chips.remember') }}
+          </button>
+        </Tooltip>
         <button
           @click="resetChips"
           class="px-2 py-1 text-sm bg-red-800 hover:bg-red-700 rounded transition-colors"
-          :title="$t('chips.restoreDefault')"
+          :title="store.chipPreset ? $t('chips.restorePreset') : $t('chips.restoreDefault')"
         >
           {{ $t('common.reset') }}
         </button>

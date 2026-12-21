@@ -88,6 +88,11 @@ export default {
     removeConfirm: 'Are you sure you want to remove chip "{label}"?',
     restoreTitle: 'Restore default chips',
     restoreConfirm: 'Are you sure you want to restore default chip settings?',
+    remember: 'Remember',
+    remembered: 'Remembered',
+    rememberTitle: 'Saves this chip set. Reset and a new tournament go back to it.',
+    restorePreset: 'Restore the remembered set',
+    restorePresetConfirm: 'Are you sure you want to restore the remembered chip set?',
     value: 'Value',
     count: 'Count'
   },
