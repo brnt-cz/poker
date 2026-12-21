@@ -88,6 +88,11 @@ export default {
     removeConfirm: 'Opravdu chceš odebrat žeton "{label}"?',
     restoreTitle: 'Obnovit výchozí žetony',
     restoreConfirm: 'Opravdu chceš obnovit výchozí nastavení žetonů?',
+    remember: 'Zapamatovat',
+    remembered: 'Zapamatováno',
+    rememberTitle: 'Uloží tuto sadu žetonů. Reset i nový turnaj se na ni vrátí.',
+    restorePreset: 'Vrátit zapamatovanou sadu',
+    restorePresetConfirm: 'Opravdu chceš vrátit žetony na zapamatovanou sadu?',
     value: 'Hodnota',
     count: 'Počet'
   },

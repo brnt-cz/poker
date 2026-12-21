@@ -55,6 +55,7 @@ Produkční verze aktuálně běží na https://brnt.cz/poker
 
 ### Správa žetonů
 - Nastavitelné hodnoty, barvy a **počet kusů** každého žetonu v sadě
+- Vlastní sadu jde **zapamatovat**; reset žetonů i nový turnaj („Resetovat vše“) se pak vrací na ni místo na výchozí sadu
 - 12 barevných možností
 - Automatický rozpis startovacího stacku na žetony pro jednoho hráče; přepočítá se při změně stacku, počtu hráčů i sady
   - každé hodnoty nejvýš `počet v sadě / počet hráčů` kusů, aby se rozpis dal rozdat všem

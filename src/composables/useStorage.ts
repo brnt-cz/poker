@@ -12,6 +12,8 @@ const STORAGE_KEYS = {
 
 // A preference that outlives the tournament, so a full reset keeps it (PKR-23)
 const DEAL_METHOD_KEY = 'poker-timer-deal-method'
+// The user's own chip set, which a reset returns to (PKR-25)
+const CHIP_PRESET_KEY = 'poker-timer-chip-preset'
 
 interface StoredSettings {
   startingStack: number
@@ -150,6 +152,25 @@ export function useStorage() {
     }
   }
 
+  // Chip set the user remembered, kept across tournaments
+  function saveChipPreset(chips: ChipDenomination[]) {
+    try {
+      localStorage.setItem(CHIP_PRESET_KEY, JSON.stringify(chips))
+    } catch (e) {
+      console.error('Failed to save chip preset:', e)
+    }
+  }
+
+  function loadChipPreset(): ChipDenomination[] | null {
+    try {
+      const data = localStorage.getItem(CHIP_PRESET_KEY)
+      return data ? JSON.parse(data) : null
+    } catch (e) {
+      console.error('Failed to load chip preset:', e)
+      return null
+    }
+  }
+
   // Deal method chosen last time, kept across tournaments
   function saveDealMethod(method: Deal['method']) {
     try {
@@ -187,6 +208,8 @@ export function useStorage() {
     loadState,
     saveChips,
     loadChips,
+    saveChipPreset,
+    loadChipPreset,
     saveDealMethod,
     loadDealMethod,
     clearAll,

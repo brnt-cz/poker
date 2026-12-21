@@ -45,7 +45,11 @@ export const useTournamentStore = defineStore('tournament', () => {
     ...c,
     count: typeof c.count === 'number' ? c.count : 50,
   }))
-  const chips = ref<ChipDenomination[]>(migratedChips || freshChips())
+  // The user's remembered chip set; resets return to it instead of the built-in defaults (PKR-25)
+  const chipPreset = ref<ChipDenomination[] | null>(storage.loadChipPreset())
+  const chipsFromPreset = (): ChipDenomination[] =>
+    chipPreset.value ? chipPreset.value.map(chip => ({ ...chip })) : freshChips()
+  const chips = ref<ChipDenomination[]>(migratedChips || chipsFromPreset())
   // Track finish order - players who busted (last element = last to bust = 2nd place)
   const finishOrder = ref<{ id: string; name: string; position: number }[]>(savedState?.finishOrder ?? [])
   // Fallback timestamp - when the level should end (used for recovery if timer fails)
@@ -142,6 +146,12 @@ export const useTournamentStore = defineStore('tournament', () => {
   const chipsInPlay = computed(() =>
     players.value.reduce((sum, p) => sum + p.buyinCount, 0) * startingStack.value
   )
+
+  /** Whether the chips on the table are the remembered set (value, color and count, in order). */
+  const chipsMatchPreset = computed(() => {
+    const key = (list: ChipDenomination[]) => JSON.stringify(list.map(c => [c.value, c.color, c.count]))
+    return chipPreset.value !== null && key(chips.value) === key(chipPreset.value)
+  })
 
   const totalLevels = computed(() => structure.value.length)
 
@@ -418,8 +428,14 @@ export const useTournamentStore = defineStore('tournament', () => {
     }
   }
 
+  /** Remembers the current chip set; it outlives the tournament and a full reset. */
+  function saveChipPreset() {
+    chipPreset.value = chips.value.map(chip => ({ ...chip }))
+    storage.saveChipPreset(chipPreset.value)
+  }
+
   function resetChips() {
-    chips.value = freshChips()
+    chips.value = chipsFromPreset()
   }
 
   function resetStructure() {
@@ -438,7 +454,7 @@ export const useTournamentStore = defineStore('tournament', () => {
 
   function resetAll() {
     structure.value = freshStructure()
-    chips.value = freshChips()
+    chips.value = chipsFromPreset()
     players.value = []
     finishOrder.value = []
     deal.value = null
@@ -502,6 +518,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     levelDuration,
     breakDuration,
     chips,
+    chipPreset,
     finishOrder,
     deal,
     dealDraft,
@@ -518,6 +535,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     averageStack,
     prizePool,
     payouts,
+    chipsMatchPreset,
     chipsInPlay,
     totalLevels,
     formattedTime,
@@ -545,6 +563,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     updateChip,
     addChip,
     removeChip,
+    saveChipPreset,
     resetChips,
     resetStructure,
     reset,
