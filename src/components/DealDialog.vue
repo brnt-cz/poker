@@ -2,12 +2,14 @@
 import { ref, computed } from 'vue'
 import { useTournamentStore } from '@/stores/tournament'
 import { useCurrency } from '@/composables/useCurrency'
-import { calculateDeal } from '@/utils/deal'
+import { calculateDeal, type DealMethod } from '@/utils/deal'
 import Tooltip from './Tooltip.vue'
 
 // Ends the tournament with a deal among the players still in (PKR-23)
 const store = useTournamentStore()
 const { format, getDealStep } = useCurrency()
+
+const METHODS = ['icm', 'chip'] as const
 
 const isOpen = ref(false)
 // Lives in the store, so what was typed is still there after closing the
@@ -40,6 +42,11 @@ const amounts = computed(() => {
   }
 })
 
+/** The chosen method's column is shaded, so the whole column reads as selected. */
+function columnClass(option: DealMethod, selected: string, other: string): string {
+  return store.dealMethod === option ? `bg-green-900/40 ${selected}` : other
+}
+
 function formatChips(num: number): string {
   return num.toLocaleString('cs-CZ')
 }
@@ -58,9 +65,9 @@ function close() {
 
 function confirm() {
   if (!amounts.value) return
-  const chosen = amounts.value[draft.value.method]
+  const chosen = amounts.value[store.dealMethod]
   store.makeDeal({
-    method: draft.value.method,
+    method: store.dealMethod,
     payouts: remainingPlayers.value.map((player, k) => ({
       id: player.id,
       name: player.name,
@@ -91,56 +98,53 @@ defineExpose({ open })
             </p>
           </div>
 
-          <!-- Method -->
-          <div class="px-4 pt-4 grid grid-cols-2 gap-2 shrink-0">
-            <Tooltip
-              v-for="option in (['icm', 'chip'] as const)"
-              :key="option"
-              :text="$t(`deal.${option}Hint`)"
-              class="flex"
-            >
-              <button
-                type="button"
-                class="w-full py-2 rounded-lg text-sm font-medium transition-colors"
-                :class="draft.method === option ? 'bg-green-700 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
-                @click="draft.method = option"
-              >
-                {{ $t(`deal.${option}`) }}
-              </button>
-            </Tooltip>
-          </div>
-          <!-- Touch screens have no hover, so the chosen method is explained here too -->
-          <p class="px-4 pt-2 text-xs text-gray-400 shrink-0">
-            {{ $t(`deal.${draft.method}Hint`) }}
-          </p>
-
           <!-- Players -->
-          <div class="p-4 space-y-2 overflow-y-auto min-h-0">
-            <div class="grid grid-cols-[1fr_7rem_4.5rem_4.5rem] gap-2 text-xs uppercase tracking-wider text-gray-500">
+          <div class="p-4 overflow-y-auto min-h-0">
+            <p class="text-xs text-gray-500 mb-2">{{ $t('deal.pickColumn') }}</p>
+            <div class="grid grid-cols-[1fr_6.5rem_5rem_5rem] gap-x-2 items-center text-sm">
+              <!-- Header: tapping a method column picks it; its tooltip explains it -->
               <span></span>
-              <span class="text-center">{{ $t('deal.stack') }}</span>
-              <Tooltip :text="$t('deal.icmHint')" class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'icm' }">{{ $t('deal.icm') }}</Tooltip>
-              <Tooltip :text="$t('deal.chipHint')" class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'chip' }">{{ $t('deal.chip') }}</Tooltip>
-            </div>
-            <div
-              v-for="(player, k) in remainingPlayers"
-              :key="player.id"
-              class="grid grid-cols-[1fr_7rem_4.5rem_4.5rem] gap-2 items-center text-sm"
-            >
-              <span class="truncate font-medium text-white">{{ player.name }}</span>
-              <input
-                v-model.number="draft.stacks[player.id]"
-                type="number"
-                min="1"
-                inputmode="numeric"
-                class="w-full px-2 py-1.5 bg-gray-700 text-white text-center rounded border border-gray-600 focus:border-primary-500 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <span class="text-right" :class="draft.method === 'icm' ? 'text-white font-medium' : 'text-gray-500'">
-                {{ amounts ? format(amounts.icm[k]!, store.currency) : '–' }}
-              </span>
-              <span class="text-right" :class="draft.method === 'chip' ? 'text-white font-medium' : 'text-gray-500'">
-                {{ amounts ? format(amounts.chip[k]!, store.currency) : '–' }}
-              </span>
+              <span class="text-center text-xs uppercase tracking-wider text-gray-500">{{ $t('deal.stack') }}</span>
+              <Tooltip
+                v-for="option in METHODS"
+                :key="option"
+                :text="$t(`deal.${option}Hint`)"
+                class="flex h-full"
+              >
+                <button
+                  type="button"
+                  :aria-pressed="store.dealMethod === option"
+                  class="w-full h-full pt-1.5 pb-1 px-1 rounded-t-lg text-right text-xs uppercase tracking-wider transition-colors"
+                  :class="columnClass(option, 'text-green-400 font-semibold', 'text-gray-500 hover:text-gray-300')"
+                  @click="store.dealMethod = option"
+                >
+                  {{ $t(`deal.${option}`) }}
+                </button>
+              </Tooltip>
+
+              <template v-for="(player, k) in remainingPlayers" :key="player.id">
+                <span class="truncate font-medium text-white">{{ player.name }}</span>
+                <input
+                  v-model.number="draft.stacks[player.id]"
+                  type="number"
+                  min="1"
+                  inputmode="numeric"
+                  class="w-full my-1 px-2 py-1.5 bg-gray-700 text-white text-center rounded border border-gray-600 focus:border-primary-500 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                />
+                <button
+                  v-for="option in METHODS"
+                  :key="option"
+                  type="button"
+                  class="self-stretch px-1 text-right transition-colors"
+                  :class="[
+                    columnClass(option, 'text-white font-semibold', 'text-gray-500 hover:text-gray-300'),
+                    { 'rounded-b-lg': k === remainingPlayers.length - 1 },
+                  ]"
+                  @click="store.dealMethod = option"
+                >
+                  {{ amounts ? format(amounts[option][k]!, store.currency) : '–' }}
+                </button>
+              </template>
             </div>
 
             <!-- Chip count check -->
@@ -173,7 +177,7 @@ defineExpose({ open })
               class="px-5 py-2 bg-green-700 hover:bg-green-600 active:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium transition-colors"
               @click="confirm"
             >
-              {{ $t('deal.confirm') }}
+              {{ $t('deal.confirmWith', { method: $t(`deal.${store.dealMethod}`) }) }}
             </button>
           </div>
         </div>

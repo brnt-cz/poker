@@ -10,6 +10,9 @@ const STORAGE_KEYS = {
   CHIPS: 'poker-timer-chips',
 } as const
 
+// A preference that outlives the tournament, so a full reset keeps it (PKR-23)
+const DEAL_METHOD_KEY = 'poker-timer-deal-method'
+
 interface StoredSettings {
   startingStack: number
   buyinAmount: number
@@ -137,6 +140,25 @@ export function useStorage() {
     }
   }
 
+  // Deal method chosen last time, kept across tournaments
+  function saveDealMethod(method: Deal['method']) {
+    try {
+      localStorage.setItem(DEAL_METHOD_KEY, method)
+    } catch (e) {
+      console.error('Failed to save deal method:', e)
+    }
+  }
+
+  function loadDealMethod(): Deal['method'] | null {
+    try {
+      const method = localStorage.getItem(DEAL_METHOD_KEY)
+      return method === 'icm' || method === 'chip' ? method : null
+    } catch (e) {
+      console.error('Failed to load deal method:', e)
+      return null
+    }
+  }
+
   // Clear all
   function clearAll() {
     Object.values(STORAGE_KEYS).forEach(key => {
@@ -155,6 +177,8 @@ export function useStorage() {
     loadState,
     saveChips,
     loadChips,
+    saveDealMethod,
+    loadDealMethod,
     clearAll,
   }
 }

@@ -23,9 +23,8 @@ export interface DealPayout {
   amount: number
 }
 
-/** What was typed into the deal dialog, kept while it is closed (PKR-23). */
+/** Chip counts typed into the deal dialog, kept while it is closed (PKR-23). */
 export interface DealDraft {
-  method: Deal['method']
   stacks: Record<string, number | ''>
 }
 

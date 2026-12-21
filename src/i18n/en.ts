@@ -53,7 +53,8 @@ export default {
     chip: 'Chip chop',
     icmHint: "By each player's chance to finish in each paid place, estimated from the chip counts. Fairer to short stacks.",
     chipHint: 'Everyone gets the lowest prize still in play and the rest is split by the share of the chips. Favours the chip leader.',
-    confirm: 'Close the deal',
+    pickColumn: 'Tap a column to pick its method.',
+    confirmWith: 'Close the deal ({method})',
     label: 'Deal ({method})',
     cancel: 'Cancel deal',
     cancelConfirm: 'The tournament goes on and the payouts follow the places again.'

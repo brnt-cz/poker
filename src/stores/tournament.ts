@@ -47,7 +47,10 @@ export const useTournamentStore = defineStore('tournament', () => {
   // The tournament ended with a deal; cleared by cancelling it or a full reset
   const deal = ref<Deal | null>(savedState?.deal ?? null)
   // Chip counts typed into the deal dialog survive closing it and a reload
-  const dealDraft = ref<DealDraft>(savedState?.dealDraft ?? { method: 'icm', stacks: {} })
+  const dealDraft = ref<DealDraft>({ stacks: savedState?.dealDraft?.stacks ?? {} })
+  // The method last chosen for a deal; outlives the tournament
+  const dealMethod = ref<Deal['method']>(storage.loadDealMethod() ?? 'icm')
+  watch(dealMethod, (method) => storage.saveDealMethod(method))
   // Language and currency
   const language = ref<SupportedLocale>(savedSettings?.language ?? detectBrowserLanguage())
   const currency = ref<CurrencyCode>(savedSettings?.currency ?? 'CZK')
@@ -410,7 +413,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     players.value = []
     finishOrder.value = []
     deal.value = null
-    dealDraft.value = { method: 'icm', stacks: {} }
+    dealDraft.value = { stacks: {} }
     currentLevelIndex.value = 0
     isRunning.value = false
     levelEndTimestamp.value = null
@@ -466,6 +469,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     finishOrder,
     deal,
     dealDraft,
+    dealMethod,
     language,
     currency,
     // Getters

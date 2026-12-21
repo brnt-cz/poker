@@ -53,7 +53,8 @@ export default {
     chip: 'Chip chop',
     icmHint: 'Podle šance každého hráče skončit na jednotlivých placených místech, odhadnuté z počtu žetonů. Férovější k hráčům s menším stackem.',
     chipHint: 'Každý dostane výhru za nejnižší zbývající placené místo, zbytek se rozdělí podle poměru žetonů. Zvýhodňuje chip leadera.',
-    confirm: 'Uzavřít deal',
+    pickColumn: 'Metodu vybereš klepnutím na její sloupec.',
+    confirmWith: 'Uzavřít deal ({method})',
     label: 'Deal ({method})',
     cancel: 'Zrušit deal',
     cancelConfirm: 'Turnaj bude pokračovat a výplaty se vrátí podle umístění.'
