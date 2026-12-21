@@ -32,7 +32,9 @@ export default {
     rebuy: 'Rebuy',
     buyinCount: '{count}x buyin',
     removeTitle: 'Odebrat hráče',
-    removeConfirm: 'Opravdu chceš odebrat hráče "{name}"?'
+    removeConfirm: 'Opravdu chceš odebrat hráče "{name}"?',
+    editName: 'Upravit jméno',
+    reorder: 'Přetáhni pro změnu pořadí u stolu'
   },
   payouts: {
     title: 'Výplaty',

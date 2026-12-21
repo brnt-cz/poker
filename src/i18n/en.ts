@@ -32,7 +32,9 @@ export default {
     rebuy: 'Rebuy',
     buyinCount: '{count}x buyin',
     removeTitle: 'Remove player',
-    removeConfirm: 'Are you sure you want to remove player "{name}"?'
+    removeConfirm: 'Are you sure you want to remove player "{name}"?',
+    editName: 'Edit name',
+    reorder: 'Drag to change the seating order'
   },
   payouts: {
     title: 'Payouts',
