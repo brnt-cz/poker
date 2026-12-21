@@ -34,6 +34,16 @@ interface StoredState {
   levelEndTimestamp?: number | null  // Fallback timestamp when level should end
 }
 
+/**
+ * Levels added after one was removed used to get an id that was already taken
+ * (PKR-20). The editor keys its list by id, so a saved structure with duplicate
+ * ids is renumbered when loaded.
+ */
+function withUniqueIds(levels: BlindLevel[]): BlindLevel[] {
+  const unique = new Set(levels.map(level => level.id)).size === levels.length
+  return unique ? levels : levels.map((level, index) => ({ ...level, id: index + 1 }))
+}
+
 export function useStorage() {
   // Save structure
   function saveStructure(structure: BlindLevel[]) {
@@ -48,7 +58,7 @@ export function useStorage() {
   function loadStructure(): BlindLevel[] | null {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.STRUCTURE)
-      return data ? JSON.parse(data) : null
+      return data ? withUniqueIds(JSON.parse(data)) : null
     } catch (e) {
       console.error('Failed to load structure:', e)
       return null
