@@ -320,6 +320,11 @@ export const useTournamentStore = defineStore('tournament', () => {
     }
   }
 
+  /** An id no level in the structure has yet (PKR-20). */
+  function nextLevelId(): number {
+    return Math.max(0, ...structure.value.map(level => level.id)) + 1
+  }
+
   function setStructure(newStructure: BlindLevel[]) {
     structure.value = newStructure
   }
@@ -463,6 +468,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     removePlayer,
     bustPlayer,
     rebuyPlayer,
+    nextLevelId,
     setStructure,
     setChips,
     updateChip,
