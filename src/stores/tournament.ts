@@ -102,10 +102,10 @@ export const useTournamentStore = defineStore('tournament', () => {
   // Calculate elapsed time in seconds (sum of all previous levels + time spent in current level)
   const elapsedSeconds = computed(() => {
     let elapsed = 0
-    // Add all completed levels
+    // Add all completed levels; breaks are skipped when turned off, so they took no time (PKR-18)
     for (let i = 0; i < currentLevelIndex.value; i++) {
       const level = structure.value[i]
-      if (level) {
+      if (level && (useBreaks.value || !level.isBreak)) {
         elapsed += level.isBreak ? breakDuration.value : levelDuration.value
       }
     }
