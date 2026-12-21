@@ -97,7 +97,7 @@ function adjustAnte(amount: number) {
 function addLevel() {
   const lastNonBreak = [...store.structure].reverse().find(l => !l.isBreak)
   const newLevel: BlindLevel = {
-    id: store.structure.length + 1,
+    id: store.nextLevelId(),
     smallBlind: lastNonBreak ? Math.round(lastNonBreak.smallBlind * 1.5) : 25,
     bigBlind: lastNonBreak ? Math.round(lastNonBreak.bigBlind * 1.5) : 50,
     ante: lastNonBreak ? Math.round(lastNonBreak.ante * 1.5) : 0,
@@ -108,7 +108,7 @@ function addLevel() {
 
 function addBreak() {
   const newBreak: BlindLevel = {
-    id: store.structure.length + 1,
+    id: store.nextLevelId(),
     smallBlind: 0,
     bigBlind: 0,
     ante: 0,
