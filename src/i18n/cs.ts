@@ -50,6 +50,8 @@ export default {
     over: 'O {chips} víc, než je ve hře',
     icm: 'ICM',
     chip: 'Chip chop',
+    icmHint: 'Podle šance každého hráče skončit na jednotlivých placených místech, odhadnuté z počtu žetonů. Férovější ke krátkým stackům.',
+    chipHint: 'Každý dostane výhru za nejnižší zbývající placené místo, zbytek se rozdělí podle poměru žetonů. Zvýhodňuje chip leadera.',
     confirm: 'Uzavřít deal',
     label: 'Deal ({method})',
     cancel: 'Zrušit deal',

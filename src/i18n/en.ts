@@ -50,6 +50,8 @@ export default {
     over: '{chips} more than in play',
     icm: 'ICM',
     chip: 'Chip chop',
+    icmHint: "By each player's chance to finish in each paid place, estimated from the chip counts. Fairer to short stacks.",
+    chipHint: 'Everyone gets the lowest prize still in play and the rest is split by the share of the chips. Favours the chip leader.',
     confirm: 'Close the deal',
     label: 'Deal ({method})',
     cancel: 'Cancel deal',

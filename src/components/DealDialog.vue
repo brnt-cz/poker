@@ -96,19 +96,24 @@ defineExpose({ open })
               type="button"
               class="py-2 rounded-lg text-sm font-medium transition-colors"
               :class="draft.method === option ? 'bg-green-700 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
+              :title="$t(`deal.${option}Hint`)"
               @click="draft.method = option"
             >
               {{ $t(`deal.${option}`) }}
             </button>
           </div>
+          <!-- Touch screens have no hover, so the chosen method is explained here too -->
+          <p class="px-4 pt-2 text-xs text-gray-400 shrink-0">
+            {{ $t(`deal.${draft.method}Hint`) }}
+          </p>
 
           <!-- Players -->
           <div class="p-4 space-y-2 overflow-y-auto min-h-0">
             <div class="grid grid-cols-[1fr_7rem_4.5rem_4.5rem] gap-2 text-xs uppercase tracking-wider text-gray-500">
               <span></span>
               <span class="text-center">{{ $t('deal.stack') }}</span>
-              <span class="text-right" :class="{ 'text-green-400': draft.method === 'icm' }">{{ $t('deal.icm') }}</span>
-              <span class="text-right" :class="{ 'text-green-400': draft.method === 'chip' }">{{ $t('deal.chip') }}</span>
+              <span class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'icm' }" :title="$t('deal.icmHint')">{{ $t('deal.icm') }}</span>
+              <span class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'chip' }" :title="$t('deal.chipHint')">{{ $t('deal.chip') }}</span>
             </div>
             <div
               v-for="(player, k) in remainingPlayers"
