@@ -40,6 +40,21 @@ export default {
     title: 'Payouts',
     minPlayers: 'Min. 2 players to calculate'
   },
+  deal: {
+    button: 'Deal',
+    title: 'Deal',
+    intro: '{amount} is split among {count} players. Enter their current chip counts.',
+    stack: 'Chips',
+    chipsInPlay: '{chips} chips in play',
+    remaining: '{chips} left to assign',
+    over: '{chips} more than in play',
+    icm: 'ICM',
+    chip: 'Chip chop',
+    confirm: 'Close the deal',
+    label: 'Deal ({method})',
+    cancel: 'Cancel deal',
+    cancelConfirm: 'The tournament goes on and the payouts follow the places again.'
+  },
   settings: {
     title: 'Settings',
     tournament: 'Tournament',

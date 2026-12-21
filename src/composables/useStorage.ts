@@ -1,4 +1,4 @@
-import type { BlindLevel, Player, ChipDenomination } from '@/types/poker'
+import type { BlindLevel, Player, ChipDenomination, Deal } from '@/types/poker'
 import type { CurrencyCode } from './useCurrency'
 import type { SupportedLocale } from '@/i18n'
 
@@ -32,6 +32,7 @@ interface StoredState {
   isRunning: boolean
   finishOrder?: { id: string; name: string; position: number }[]
   levelEndTimestamp?: number | null  // Fallback timestamp when level should end
+  deal?: Deal | null
 }
 
 export function useStorage() {

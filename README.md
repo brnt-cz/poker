@@ -25,6 +25,7 @@ Produkční verze aktuálně běží na https://brnt.cz/poker
 - Rebuy povolen pouze v první hodině (nastavitelné)
 - Sledování pořadí vyřazení pro výplaty
 - Výpočet prize poolu s automatickým rozdělením výher
+- Ukončení turnaje dealem: zbývající hráči zadají žetony (součet se kontroluje proti žetonům ve hře) a rozdělí si zbytek poolu podle ICM nebo chip chopu; už rozhodnutá místa zůstávají, deal jde zrušit
 - Automatická aktualizace stacků při změně startovacího stacku
 
 ### Nastavení turnaje
@@ -134,7 +135,8 @@ src/
 │   ├── ChipSettings.vue       # Nastavení žetonů
 │   ├── TournamentSettings.vue # Nastavení turnaje
 │   ├── StructureEditor.vue    # Editor struktury blindů
-│   └── ConfirmDialog.vue      # Potvrzovací dialog
+│   ├── ConfirmDialog.vue      # Potvrzovací dialog
+│   └── DealDialog.vue         # Dialog dealu
 ├── composables/
 │   ├── useTimer.ts            # Logika časovače
 │   ├── useWakeLock.ts         # Screen Wake Lock API
@@ -148,7 +150,9 @@ src/
 ├── stores/
 │   └── tournament.ts          # Pinia store
 ├── utils/
-│   └── chipBreakdown.ts       # Rozpis stacku na žetony
+│   ├── chipBreakdown.ts       # Rozpis stacku na žetony
+│   ├── payouts.ts             # Výplaty podle počtu hráčů
+│   └── deal.ts                # Deal: ICM a chip chop
 ├── types/
 │   └── poker.ts               # TypeScript typy a výchozí hodnoty
 └── App.vue

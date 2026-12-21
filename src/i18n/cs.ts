@@ -40,6 +40,21 @@ export default {
     title: 'Výplaty',
     minPlayers: 'Min. 2 hráči pro výpočet'
   },
+  deal: {
+    button: 'Deal',
+    title: 'Deal',
+    intro: 'Mezi {count} hráče se dělí {amount}. Zadej jejich aktuální počet žetonů.',
+    stack: 'Žetony',
+    chipsInPlay: 'Ve hře je {chips} žetonů',
+    remaining: 'Zbývá rozdělit {chips}',
+    over: 'O {chips} víc, než je ve hře',
+    icm: 'ICM',
+    chip: 'Chip chop',
+    confirm: 'Uzavřít deal',
+    label: 'Deal ({method})',
+    cancel: 'Zrušit deal',
+    cancelConfirm: 'Turnaj bude pokračovat a výplaty se vrátí podle umístění.'
+  },
   settings: {
     title: 'Nastavení',
     tournament: 'Turnaj',
