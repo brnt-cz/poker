@@ -44,6 +44,12 @@ function canPlayerRebuy(player: { buyinCount: number }): boolean {
   return canRebuy.value && (player.buyinCount - 1) < store.maxRebuys
 }
 
+// Last player standing wins; the finish order only lists those who busted (PKR-22)
+const winnerName = computed(() => {
+  if (store.activePlayers !== 1) return null
+  return store.players.find(p => !p.isBusted)?.name ?? null
+})
+
 // Prize distribution based on number of players
 const prizeDistribution = computed(() => {
   const playerCount = store.totalPlayers
@@ -74,7 +80,7 @@ const prizeDistribution = computed(() => {
       place,
       percentage: pct,
       amount: Math.round(pool * pct / 100),
-      playerName: finisher?.name || null
+      playerName: (place === 1 ? winnerName.value : null) ?? finisher?.name ?? null
     }
   })
 })
