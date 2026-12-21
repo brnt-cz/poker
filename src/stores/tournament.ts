@@ -47,26 +47,56 @@ export const useTournamentStore = defineStore('tournament', () => {
   const language = ref<SupportedLocale>(savedSettings?.language ?? detectBrowserLanguage())
   const currency = ref<CurrencyCode>(savedSettings?.currency ?? 'CZK')
 
-  // Recovery: if timer was running and we have a timestamp, recalculate remainingSeconds
-  if (savedState?.isRunning && savedState?.levelEndTimestamp) {
-    const now = Date.now()
-    const calculatedRemaining = Math.max(0, Math.floor((savedState.levelEndTimestamp - now) / 1000))
-    // Use the more accurate value (timestamp-based) if it differs significantly
-    if (Math.abs(calculatedRemaining - remainingSeconds.value) > 2) {
-      remainingSeconds.value = calculatedRemaining
+  /** Index of the next playable level after `from` (breaks skipped when off), or null. */
+  function findNextIndex(from: number): number | null {
+    let nextIndex = from + 1
+    while (!useBreaks.value && nextIndex < structure.value.length && structure.value[nextIndex]?.isBreak) {
+      nextIndex++
     }
+    return nextIndex < structure.value.length ? nextIndex : null
+  }
+
+  /** Length of a level in seconds; level durations are global per level type. */
+  function durationOf(level: BlindLevel | undefined): number {
+    return level?.isBreak ? breakDuration.value : levelDuration.value
+  }
+
+  /**
+   * Moves the clock to `now` from the timestamp the running level ends at (PKR-16).
+   *
+   * The timer used to count interval ticks, and a hidden tab or locked phone
+   * throttles or stops the interval, so the clock fell behind. The end
+   * timestamp is the source of truth now: every level that ended meanwhile is
+   * skipped, each starting where the previous one ended. Past the last level
+   * the clock stops at 00:00. Returns how many levels were skipped.
+   */
+  function advanceClock(now: number): number {
+    let end = levelEndTimestamp.value
+    if (end === null) return 0
+    let advanced = 0
+    while (end <= now) {
+      const next = findNextIndex(currentLevelIndex.value)
+      if (next === null) {
+        remainingSeconds.value = 0
+        levelEndTimestamp.value = null
+        isRunning.value = false
+        return advanced
+      }
+      currentLevelIndex.value = next
+      end += durationOf(structure.value[next]) * 1000
+      advanced++
+    }
+    levelEndTimestamp.value = end
+    remainingSeconds.value = Math.ceil((end - now) / 1000)
+    return advanced
   }
 
   // Getters
   const currentLevel = computed(() => structure.value[currentLevelIndex.value])
 
   const nextLevel = computed(() => {
-    let nextIndex = currentLevelIndex.value + 1
-    // Skip break levels when breaks are disabled
-    while (!useBreaks.value && nextIndex < structure.value.length && structure.value[nextIndex]?.isBreak) {
-      nextIndex++
-    }
-    return nextIndex < structure.value.length ? structure.value[nextIndex] : null
+    const nextIndex = findNextIndex(currentLevelIndex.value)
+    return nextIndex === null ? null : structure.value[nextIndex]
   })
 
   const isBreak = computed(() => {
@@ -110,8 +140,7 @@ export const useTournamentStore = defineStore('tournament', () => {
       }
     }
     // Add time spent in current level
-    const currentLevelDur = currentLevel.value?.isBreak ? breakDuration.value : levelDuration.value
-    elapsed += currentLevelDur - remainingSeconds.value
+    elapsed += durationOf(currentLevel.value) - remainingSeconds.value
     return elapsed
   })
 
@@ -166,7 +195,7 @@ export const useTournamentStore = defineStore('tournament', () => {
   function initializeLevel() {
     if (currentLevel.value) {
       // Použít globální délku podle typu levelu
-      remainingSeconds.value = currentLevel.value.isBreak ? breakDuration.value : levelDuration.value
+      remainingSeconds.value = durationOf(currentLevel.value)
       // Update timestamp if timer is running
       if (isRunning.value) {
         levelEndTimestamp.value = Date.now() + remainingSeconds.value * 1000
@@ -186,15 +215,7 @@ export const useTournamentStore = defineStore('tournament', () => {
   }
 
   function pause() {
-    // Recalculate remaining time from timestamp if available (more accurate)
-    if (levelEndTimestamp.value) {
-      const now = Date.now()
-      const calculatedRemaining = Math.max(0, Math.floor((levelEndTimestamp.value - now) / 1000))
-      // Use timestamp-based value if reasonable
-      if (calculatedRemaining >= 0) {
-        remainingSeconds.value = calculatedRemaining
-      }
-    }
+    advanceClock(Date.now())
     levelEndTimestamp.value = null
     isRunning.value = false
   }
@@ -207,19 +228,15 @@ export const useTournamentStore = defineStore('tournament', () => {
     }
   }
 
-  function tick() {
-    if (isRunning.value && remainingSeconds.value > 0) {
-      remainingSeconds.value--
-    }
+  /** Brings the running clock up to date; returns how many levels ended meanwhile. */
+  function syncClock(): number {
+    if (!isRunning.value) return 0
+    return advanceClock(Date.now())
   }
 
   function goToNextLevel() {
-    let nextIndex = currentLevelIndex.value + 1
-    // Skip break levels when breaks are disabled
-    while (!useBreaks.value && nextIndex < structure.value.length && structure.value[nextIndex]?.isBreak) {
-      nextIndex++
-    }
-    if (nextIndex < structure.value.length) {
+    const nextIndex = findNextIndex(currentLevelIndex.value)
+    if (nextIndex !== null) {
       currentLevelIndex.value = nextIndex
       initializeLevel()
     }
@@ -380,6 +397,13 @@ export const useTournamentStore = defineStore('tournament', () => {
     }
   }
 
+  // Recovery: the timer was running when the page closed, so the time away
+  // counts, levels that ended meanwhile included. It always comes back paused.
+  if (savedState?.isRunning && levelEndTimestamp.value) {
+    advanceClock(Date.now())
+  }
+  levelEndTimestamp.value = null
+
   // Initialize level time if not restored from storage
   if (remainingSeconds.value === 0 && currentLevel.value) {
     initializeLevel()
@@ -424,7 +448,7 @@ export const useTournamentStore = defineStore('tournament', () => {
     start,
     pause,
     toggle,
-    tick,
+    syncClock,
     goToNextLevel,
     goToPreviousLevel,
     goToLevel,
