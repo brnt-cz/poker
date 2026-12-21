@@ -136,6 +136,7 @@ src/
 │   ├── TournamentSettings.vue # Nastavení turnaje
 │   ├── StructureEditor.vue    # Editor struktury blindů
 │   ├── ConfirmDialog.vue      # Potvrzovací dialog
+│   ├── Tooltip.vue            # Tooltip (hover, fokus i klepnutí)
 │   └── DealDialog.vue         # Dialog dealu
 ├── composables/
 │   ├── useTimer.ts            # Logika časovače

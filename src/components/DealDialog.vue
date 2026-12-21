@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useTournamentStore } from '@/stores/tournament'
 import { useCurrency } from '@/composables/useCurrency'
 import { calculateDeal } from '@/utils/deal'
+import Tooltip from './Tooltip.vue'
 
 // Ends the tournament with a deal among the players still in (PKR-23)
 const store = useTournamentStore()
@@ -92,17 +93,21 @@ defineExpose({ open })
 
           <!-- Method -->
           <div class="px-4 pt-4 grid grid-cols-2 gap-2 shrink-0">
-            <button
+            <Tooltip
               v-for="option in (['icm', 'chip'] as const)"
               :key="option"
-              type="button"
-              class="py-2 rounded-lg text-sm font-medium transition-colors"
-              :class="draft.method === option ? 'bg-green-700 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
-              :title="$t(`deal.${option}Hint`)"
-              @click="draft.method = option"
+              :text="$t(`deal.${option}Hint`)"
+              class="flex"
             >
-              {{ $t(`deal.${option}`) }}
-            </button>
+              <button
+                type="button"
+                class="w-full py-2 rounded-lg text-sm font-medium transition-colors"
+                :class="draft.method === option ? 'bg-green-700 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
+                @click="draft.method = option"
+              >
+                {{ $t(`deal.${option}`) }}
+              </button>
+            </Tooltip>
           </div>
           <!-- Touch screens have no hover, so the chosen method is explained here too -->
           <p class="px-4 pt-2 text-xs text-gray-400 shrink-0">
@@ -114,8 +119,8 @@ defineExpose({ open })
             <div class="grid grid-cols-[1fr_7rem_4.5rem_4.5rem] gap-2 text-xs uppercase tracking-wider text-gray-500">
               <span></span>
               <span class="text-center">{{ $t('deal.stack') }}</span>
-              <span class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'icm' }" :title="$t('deal.icmHint')">{{ $t('deal.icm') }}</span>
-              <span class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'chip' }" :title="$t('deal.chipHint')">{{ $t('deal.chip') }}</span>
+              <Tooltip :text="$t('deal.icmHint')" class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'icm' }">{{ $t('deal.icm') }}</Tooltip>
+              <Tooltip :text="$t('deal.chipHint')" class="text-right cursor-help" :class="{ 'text-green-400': draft.method === 'chip' }">{{ $t('deal.chip') }}</Tooltip>
             </div>
             <div
               v-for="(player, k) in remainingPlayers"
