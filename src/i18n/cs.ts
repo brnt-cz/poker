@@ -51,7 +51,7 @@ export default {
     mismatchHint: 'Nevadí, pokud se mezitím měnily žetony – deal se počítá z poměru zadaných stacků.',
     icm: 'ICM',
     chip: 'Chip chop',
-    icmHint: 'Podle šance každého hráče skončit na jednotlivých placených místech, odhadnuté z počtu žetonů. Férovější ke krátkým stackům.',
+    icmHint: 'Podle šance každého hráče skončit na jednotlivých placených místech, odhadnuté z počtu žetonů. Férovější k hráčům s menším stackem.',
     chipHint: 'Každý dostane výhru za nejnižší zbývající placené místo, zbytek se rozdělí podle poměru žetonů. Zvýhodňuje chip leadera.',
     confirm: 'Uzavřít deal',
     label: 'Deal ({method})',
