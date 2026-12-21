@@ -23,9 +23,11 @@ const amountInPlay = computed(() => prizesInPlay.value.reduce((sum, prize) => su
 
 const enteredStacks = computed(() => remainingPlayers.value.map(p => Number(draft.value.stacks[p.id]) || 0))
 const enteredTotal = computed(() => enteredStacks.value.reduce((sum, stack) => sum + stack, 0))
+// Only a hint: chips get changed up during a game (9×10 for a 100), so the
+// total need not match. The deal goes by each player's share of what was entered.
 const difference = computed(() => store.chipsInPlay - enteredTotal.value)
 // Every player needs chips, and together they must hold every chip at the table
-const isValid = computed(() => enteredStacks.value.every(stack => stack > 0) && difference.value === 0)
+const isValid = computed(() => enteredStacks.value.every(stack => stack > 0))
 
 const amounts = computed(() => {
   if (!isValid.value) return null
@@ -140,11 +142,14 @@ defineExpose({ open })
             <div class="pt-2 text-sm">
               <span class="text-gray-400">{{ $t('deal.chipsInPlay', { chips: formatChips(store.chipsInPlay) }) }}</span>
               <span v-if="difference > 0" class="ml-2 text-yellow-400">
-                · {{ $t('deal.remaining', { chips: formatChips(difference) }) }}
+                · {{ $t('deal.under', { chips: formatChips(difference) }) }}
               </span>
-              <span v-else-if="difference < 0" class="ml-2 text-red-400">
+              <span v-else-if="difference < 0" class="ml-2 text-yellow-400">
                 · {{ $t('deal.over', { chips: formatChips(-difference) }) }}
               </span>
+              <p v-if="difference !== 0 && isValid" class="mt-1 text-xs text-gray-500">
+                {{ $t('deal.mismatchHint') }}
+              </p>
             </div>
           </div>
 

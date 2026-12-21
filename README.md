@@ -25,7 +25,7 @@ Produkční verze aktuálně běží na https://brnt.cz/poker
 - Rebuy povolen pouze v první hodině (nastavitelné)
 - Sledování pořadí vyřazení pro výplaty
 - Výpočet prize poolu s automatickým rozdělením výher
-- Ukončení turnaje dealem: zbývající hráči zadají žetony (součet se kontroluje proti žetonům ve hře) a rozdělí si zbytek poolu podle ICM nebo chip chopu; už rozhodnutá místa zůstávají, deal jde zrušit
+- Ukončení turnaje dealem: zbývající hráči zadají žetony (když součet nesedí se žetony ve hře, jen upozorní – žetony se během hry mění) a rozdělí si zbytek poolu podle ICM nebo chip chopu; už rozhodnutá místa zůstávají, deal jde zrušit
 - Automatická aktualizace stacků při změně startovacího stacku
 
 ### Nastavení turnaje
